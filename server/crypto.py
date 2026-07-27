@@ -1,9 +1,10 @@
 # server/crypto.py
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.hazmat.primitives.asymmetric import mldsa  # migrated: RSA (signing) → ML-DSA-65 (FIPS 204)
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives import constant_time
 from cryptography.hazmat.backends import default_backend
+from cryptography.exceptions import InvalidSignature
 import os, json, base64
 
 def sha256_bytes(data: bytes) -> str:
@@ -12,26 +13,19 @@ def sha256_bytes(data: bytes) -> str:
     return h.finalize().hex()
 
 def generate_rsa_keypair():
-    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private_key = mldsa.MLDSA65PrivateKey.generate()  # migrated: RSA (signing) → ML-DSA-65 (FIPS 204)
     public_key = private_key.public_key()
     return private_key, public_key
 
 def rsa_sign_pss(private_key, message_bytes: bytes) -> bytes:
-    return private_key.sign(
-        message_bytes,
-        padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH),
-        hashes.SHA256(),
-    )
+    return private_key.sign(message_bytes)  # migrated: RSA-PSS sign → ML-DSA-65 sign (FIPS 204)
 
 def rsa_verify_pss(public_key, message_bytes: bytes, signature: bytes) -> bool:
     try:
-        public_key.verify(
-            signature,
-            message_bytes,
-            padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH),
-            hashes.SHA256(),
-        )
+        public_key.verify(signature, message_bytes)  # migrated: RSA-PSS verify → ML-DSA-65 verify (FIPS 204)
         return True
+    except InvalidSignature:
+        return False
     except Exception:
         return False
 
