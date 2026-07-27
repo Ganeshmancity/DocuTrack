@@ -1,4 +1,4 @@
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import mldsa  # migrated: RSA (signing) → ML-DSA-65 (FIPS 204)
 from cryptography.hazmat.primitives import serialization
 from pathlib import Path
 
@@ -12,8 +12,8 @@ if priv_path.exists():
     print("Keys already exist.")
     raise SystemExit(0)
 
-print("Generating RSA-3072 keypair... (this may take a minute)")
-key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+print("Generating ML-DSA-65 keypair...")  # migrated: RSA-3072 (signing) → ML-DSA-65 (FIPS 204)
+key = mldsa.MLDSA65PrivateKey.generate()  # migrated: RSA (signing) → ML-DSA-65 (FIPS 204)
 priv_pem = key.private_bytes(
     encoding=serialization.Encoding.PEM,
     format=serialization.PrivateFormat.PKCS8,
